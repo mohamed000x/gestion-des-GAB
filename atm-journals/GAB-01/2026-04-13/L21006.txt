@@ -1,0 +1,46 @@
+dows PowerShell
+Copyright (C) Microsoft Corporation. All rights reserved.
+
+Try the new cross-platform PowerShell https://aka.ms/pscore6
+
+PS C:\Windows\system32> cd
+PS C:\Windows\system32> cd ../..
+PS C:\> cd .\ATM\Agent\
+PS C:\ATM\Agent> python .\agent.py
+2026-04-13 06:12:19,036 [INFO] ==================================================
+2026-04-13 06:12:19,037 [INFO] ATM Journal Agent starting — ID: GAB-12
+2026-04-13 06:12:19,038 [INFO] Watching: \\192.168.100.94\bci
+2026-04-13 06:12:19,038 [INFO] Server:   http://192.168.206.131:8000
+2026-04-13 06:12:19,039 [INFO] ==================================================
+2026-04-13 06:12:19,039 [INFO] Scanning existing files in: \\192.168.100.94\bci
+2026-04-13 06:12:19,072 [INFO] No existing files found.
+2026-04-13 06:12:19,073 [INFO] Retry thread started (every 60s)
+Traceback (most recent call last):
+  File "C:\ATM\Agent\agent.py", line 210, in <module>
+    main()
+    ~~~~^^
+  File "C:\ATM\Agent\agent.py", line 196, in main
+    observer.start()
+    ~~~~~~~~~~~~~~^^
+  File "C:\Users\med\AppData\Local\Programs\Python\Python314\Lib\site-packages\watchdog\observers\api.py", line 264, in start
+    emitter.start()
+    ~~~~~~~~~~~~~^^
+  File "C:\Users\med\AppData\Local\Programs\Python\Python314\Lib\site-packages\watchdog\utils\__init__.py", line 75, in start
+    self.on_thread_start()
+    ~~~~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\med\AppData\Local\Programs\Python\Python314\Lib\site-packages\watchdog\observers\read_directory_changes.py", line 49, in on_thread_start
+    self._whandle = get_directory_handle(self.watch.path)
+                    ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\med\AppData\Local\Programs\Python\Python314\Lib\site-packages\watchdog\observers\winapi.py", line 298, in get_directory_handle
+    return CreateFileW(
+        path,
+    ...<5 lines>...
+        None,
+    )
+  File "C:\Users\med\AppData\Local\Programs\Python\Python314\Lib\site-packages\watchdog\observers\winapi.py", line 94, in _errcheck_handle
+    raise ctypes.WinError()  # type: ignore[attr-defined]
+    ^^^^^^^^^^^^^^^^^^^^^^^
+OSError: [WinError 1326] The user name or password is incorrect.
+PS C:\ATM\Agent>
+
+

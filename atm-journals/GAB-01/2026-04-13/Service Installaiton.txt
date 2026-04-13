@@ -1,0 +1,62 @@
+OK no code changes. Let's create a simple batch file that maps the drive first then runs the agent, and schedule THAT instead.
+
+Run this:
+
+```powershell
+$bat = @"
+net use Z: \\192.168.100.94\bci "22840260" /user:"P C" /persistent:yes
+timeout /t 3
+"C:\Users\med\AppData\Local\Programs\Python\Python314\python.exe" "C:\ATM\Agent\agent.py"
+"@
+$bat | Out-File "C:\ATM\start_agent.bat" -Encoding ASCII
+```
+
+Then delete old task and create new one pointing to the bat file:
+
+```powershell
+schtasks /delete /tn "ATMJournalAgent" /f
+```
+
+```powershell
+$xml = @"
+<?xml version="1.0" encoding="UTF-16"?>
+<Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
+  <Triggers>
+    <BootTrigger><Enabled>true</Enabled></BootTrigger>
+  </Triggers>
+  <Principals>
+    <Principal>
+      <UserId>rh-pc01\med</UserId>
+      <LogonType>InteractiveToken</LogonType>
+      <RunLevel>HighestAvailable</RunLevel>
+    </Principal>
+  </Principals>
+  <Settings>
+    <MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>
+    <DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>
+    <StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>
+    <ExecutionTimeLimit>PT0S</ExecutionTimeLimit>
+  </Settings>
+  <Actions>
+    <Exec>
+      <Command>C:\ATM\start_agent.bat</Command>
+      <WorkingDirectory>C:\ATM\Agent</WorkingDirectory>
+    </Exec>
+  </Actions>
+</Task>
+"@
+$xml | Out-File "C:\ATM\task.xml" -Encoding Unicode
+schtasks /create /tn "ATMJournalAgent" /xml "C:\ATM\task.xml" /ru "rh-pc01\med" /rp "22840260" /f
+```
+
+Then run it:
+```powershell
+schtasks /run /tn "ATMJournalAgent"
+```
+
+Wait 10 seconds then check:
+```powershell
+type C:\ATM\logs\agent_log2.txt
+```
+
+Tell me what you see!

@@ -1,0 +1,1 @@
+0 0 * * * /usr/bin/python3 /home/mo06/Downloads/ATM/gab_collector.py >> /home/mo06/Downloads/ATM/collector.log 2>&1

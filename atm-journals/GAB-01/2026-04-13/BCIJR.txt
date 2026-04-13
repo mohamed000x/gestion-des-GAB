@@ -1,0 +1,9 @@
+ C:\Windows\system32> C:\ATM\Agent\nssm.exe start ATMJournalAgent
+ATMJournalAgent: Unexpected status SERVICE_PAUSED in response to START control.
+PS C:\Windows\system32> C:\ATM\Agent\nssm.exe status ATMJournalAgent
+SERVICE_PAUSED
+PS C:\Windows\system32> Get-Content C:\ATM\Agent\logs\out.log -Wait
+
+
+
+

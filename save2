@@ -1,0 +1,137 @@
+import os
+import json
+from html import escape
+from pathlib import Path
+from datetime import datetime
+from http.server import HTTPServer, BaseHTTPRequestHandler
+from urllib.parse import urlparse, parse_qs
+
+STORAGE_ROOT = "atm-journals"
+
+HTML_TEMPLATE = """<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="refresh" content="20">
+<title>ATM Dashboard</title>
+<style>
+body { font-family: Arial; background:#f3f6fa; }
+.container { max-width:1200px; margin:auto; padding:20px; }
+.card { background:white; padding:15px; margin-bottom:15px; border-radius:10px; }
+.file { display:inline-block; margin:5px; padding:5px 10px; background:#eaf1f8; border-radius:8px; text-decoration:none; }
+.online { border-left:5px solid green; }
+.warning { border-left:5px solid orange; }
+.offline { border-left:5px solid red; }
+</style>
+</head>
+<body>
+<div class="container">
+<h1>ATM Dashboard</h1>
+<p>Last update: __TIME__</p>
+__CARDS__
+</div>
+</body>
+</html>
+"""
+
+def get_storage_data():
+    atms = {}
+    today = datetime.now().strftime("%Y-%m-%d")
+
+    root = Path(STORAGE_ROOT)
+    if not root.exists():
+        return atms
+
+    for atm_dir in root.iterdir():
+        if not atm_dir.is_dir():
+            continue
+
+        files = list(atm_dir.rglob("*.txt"))
+        dates = sorted([d.name for d in atm_dir.iterdir() if d.is_dir()])
+
+        last_seen = dates[-1] if dates else None
+
+        if last_seen == today:
+            status = "online"
+        elif last_seen:
+            status = "warning"
+        else:
+            status = "offline"
+
+        atms[atm_dir.name] = {
+            "status": status,
+            "files": files,
+            "dates": dates[-3:],
+            "last_seen": last_seen or "jamais"
+        }
+
+    return atms
+
+
+def build_card(atm_id, data):
+    files_html = ""
+
+    for f in data["files"][-10:]:
+        link = f"/download?file={f}"
+        files_html += f'<a class="file" href="{link}">{escape(f.name)}</a>'
+
+    return f"""
+    <div class="card {data['status']}">
+        <h3>{escape(atm_id)}</h3>
+        <p>Status: {data['status']}</p>
+        <p>Last seen: {data['last_seen']}</p>
+        <div>{files_html}</div>
+    </div>
+    """
+
+
+class Handler(BaseHTTPRequestHandler):
+    def do_GET(self):
+
+        # DOWNLOAD FILE
+        if self.path.startswith("/download"):
+            query = parse_qs(urlparse(self.path).query)
+            file_path = query.get("file", [None])[0]
+
+            if not file_path:
+                self.send_response(400)
+                self.end_headers()
+                return
+
+            full = Path(file_path).resolve()
+            root = Path(STORAGE_ROOT).resolve()
+
+            if not str(full).startswith(str(root)) or not full.exists():
+                self.send_response(403)
+                self.end_headers()
+                return
+
+            self.send_response(200)
+            self.send_header("Content-Type", "application/octet-stream")
+            self.send_header("Content-Disposition", f"attachment; filename={full.name}")
+            self.end_headers()
+
+            with open(full, "rb") as f:
+                self.wfile.write(f.read())
+
+            return
+
+        # DASHBOARD
+        atms = get_storage_data()
+        now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+        cards = "".join(build_card(a, d) for a, d in atms.items())
+
+        html = HTML_TEMPLATE.replace("__TIME__", now).replace("__CARDS__", cards)
+
+        self.send_response(200)
+        self.send_header("Content-Type", "text/html")
+        self.end_headers()
+        self.wfile.write(html.encode())
+
+
+if __name__ == "__main__":
+    port = 8080
+    print(f"http://0.0.0.0:{port}")
+    HTTPServer(("0.0.0.0", port), Handler).serve_forever()
+

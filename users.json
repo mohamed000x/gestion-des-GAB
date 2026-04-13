@@ -1,0 +1,10 @@
+{
+  "admin": {
+    "password": "scrypt:32768:8:1$YFpARqwW5p1eZnx1$f34f825df77179ceeb4f6abd334646e2b53771c1bfd61ab29e8d1071a82d96d67bbbbd1de2d81b8ff55dc9b25765ad10accfa7b7301c10b7c580a1931fd4942e",
+    "role": "admin"
+  },
+  "ad": {
+    "password": "scrypt:32768:8:1$fUM4hUvum1bypf5O$490b07b996139f31bc7b9c599476a691130c650f8e80e35994358a2de23464d3fa0e154ec5efbac1933e50255af23e5519139ced30d18d7ee55cb6300df08f4b",
+    "role": "viewer"
+  }
+}

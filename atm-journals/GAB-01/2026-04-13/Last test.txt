@@ -1,0 +1,253 @@
+& "C:\ATM\Agent\nssm.exe" set ATMJournalAgent ObjectName "P C" "22840260"
+
+
+
+
+Good — now we cut the confusion. You’re mixing roles again.
+
+👉 **YOU DO NOT TOUCH the shared-folder machine.**
+👉 Everything you fix is on the **agent machine (rh-pc01)**.
+
+---
+
+# 🧠 Clear architecture (burn this into your head)
+
+## Machine 1 (NOT yours)
+
+* Has the folder:
+
+```plaintext
+\\192.168.100.94\BCI
+```
+
+* Has user:
+
+```plaintext
+desktop-cid0udh\p c
+```
+
+---
+
+## Machine 2 (YOUR machine — where service runs)
+
+```plaintext
+rh-pc01
+user: med
+```
+
+👉 You ONLY configure THIS machine.
+
+---
+
+# 🚀 EXACT STEPS (ONLY ON YOUR MACHINE)
+
+## ✅ STEP 1 — Test access manually (before touching service)
+
+Run:
+
+```powershell
+dir \\192.168.100.94\BCI
+```
+
+---
+
+### 👉 If it FAILS
+
+Run this:
+
+```powershell
+cmdkey /add:192.168.100.94 /user:"desktop-cid0udh\p c" /pass:22840260
+```
+
+Then test again:
+
+```powershell
+dir \\192.168.100.94\BCI
+```
+
+👉 If this still fails → STOP. Network/permissions issue.
+
+---
+
+## ✅ STEP 2 — FIX YOUR SCRIPT
+
+On YOUR machine, edit:
+
+```plaintext
+C:\ATM\Agent\agent.py
+```
+
+Change this:
+
+```python
+"watch_folder": r"C:\ATM\inbox"
+```
+
+👉 TO THIS:
+
+```python
+"watch_folder": r"\\192.168.100.94\BCI"
+```
+
+---
+
+## ❌ Remove completely:
+
+* `.lnk`
+* `Z:`
+* any mapped drive
+
+---
+
+# 🚨 IMPORTANT
+
+DO NOT run:
+
+```powershell
+net use Z:
+```
+
+👉 That is useless for services.
+
+---
+
+## ✅ STEP 3 — Ensure your service user works
+
+Your service runs as:
+
+```plaintext
+rh-pc01\med
+```
+
+👉 Give it a password:
+
+```powershell
+net user med 22840260
+```
+
+---
+
+## ✅ STEP 4 — Set service user
+
+```powershell
+& "C:\ATM\Agent\nssm.exe" set ATMJournalAgent ObjectName "rh-pc01\med" "22840260"
+```
+
+---
+
+## ✅ STEP 5 — Restart service
+
+```powershell
+& "C:\ATM\Agent\nssm.exe" stop ATMJournalAgent
+& "C:\ATM\Agent\nssm.exe" start ATMJournalAgent
+& "C:\ATM\Agent\nssm.exe" status ATMJournalAgent
+```
+
+---
+
+# 🧪 FINAL TEST
+
+Run this FIRST:
+
+```powershell
+dir \\192.168.100.94\BCI
+```
+
+👉 If this command doesn’t work
+👉 your service will NEVER work
+
+---
+
+# 💣 If service still stops
+
+Now we stop guessing:
+
+```powershell
+type C:\ATM\Agent\logs\err.log
+```
+
+---
+
+# 🧠 Brutal truth (listen carefully)
+
+Your mistake was thinking:
+
+> “I need to configure both machines”
+
+❌ Wrong
+
+👉 You only need:
+
+* access from YOUR machine
+* correct credentials stored
+* correct path
+
+---
+
+# 🎯 Your next move (no deviation)
+
+1. Run `dir \\192.168.100.94\BCI`
+2. If fail → run `cmdkey`
+3. Fix script path
+4. Restart service
+
+---
+
+If step 1 fails — don’t continue.
+Bring me the error.
+
+We’re not guessing anymore.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+PS C:\Windows\system32> whoami
+rh-pc01\med
+PS C:\Windows\system32>
+
+
+& "C:\ATM\Agent\nssm.exe" stop ATMJournalAgent
+& "C:\ATM\Agent\nssm.exe" start ATMJournalAgent
+& "C:\ATM\Agent\nssm.exe" status ATMJournalAgent
+
+
+
+
+S C:\Windows\system32>
+PS C:\Windows\system32>
+PS C:\Windows\system32>
+PS C:\Windows\system32>
+PS C:\Windows\system32> & "C:\ATM\Agent\nssm.exe" start ATMJournalAgent
+ATMJournalAgent: Unexpected status SERVICE_STOPPED in response to START control.
+PS C:\Windows\system32> & "C:\ATM\Agent\nssm.exe" set ATMJournalAgent ObjectName "P C" "22840260"
+Failed to look up the SID for username P C!
+LsaLookupNames(): No mapping between account names and security IDs was done.
+
+Failed to look up the SID for username P C!
+LsaLookupNames(): No mapping between account names and security IDs was done.
+
+Failed to grant the "Log on as a service" right to account P C!
+Error setting parameter "ObjectName" for service "ATMJournalAgent"!
+PS C:\Windows\system32>
